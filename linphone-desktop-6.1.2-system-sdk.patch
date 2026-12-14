@@ -1,0 +1,130 @@
+diff -ruN a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt	2026-04-03 15:20:01.000000000 +0200
++++ b/CMakeLists.txt	2026-12-14 20:29:27.126370355 +0100
+@@ -291,4 +291,6 @@
+ # endif()
+ 
+ 
+-file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/cmake/hook/pre-commit" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/.git/hooks/")
++if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.git")
++	file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/cmake/hook/pre-commit" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/.git/hooks/")
++endif()
+diff -ruN a/cmake/Modules/FindBCToolbox.cmake b/cmake/Modules/FindBCToolbox.cmake
+--- a/cmake/Modules/FindBCToolbox.cmake	2026-04-03 15:20:01.000000000 +0200
++++ b/cmake/Modules/FindBCToolbox.cmake	2026-12-14 20:29:27.126146842 +0100
+@@ -31,10 +31,7 @@
+ 
+ 
+ if(NOT TARGET bctoolbox)
+-    set(EXPORT_PATH ${LINPHONE_OUTPUT_DIR})
+-    include(GNUInstallDirs)
+-    set(BCToolbox_CMAKE_DIR ${EXPORT_PATH}/${CMAKE_INSTALL_DATADIR}/bctoolbox/cmake)
+-    include(${BCToolbox_CMAKE_DIR}/bctoolboxTargets.cmake)
++    find_package(BCToolbox CONFIG REQUIRED)
+ endif()
+ 
+ set(_BCToolbox_REQUIRED_VARS BCToolbox_TARGET BCToolbox_CMAKE_DIR BCToolbox_CMAKE_UTILS)
+@@ -42,9 +39,14 @@
+ 
+ if(TARGET bctoolbox)
+ 	set(BCToolbox_TARGET bctoolbox)
+-	get_target_property(_BCToolbox_SOURCE_DIR ${BCToolbox_TARGET} SOURCE_DIR)
+-	set(BCToolbox_CMAKE_DIR "${_BCToolbox_SOURCE_DIR}/../cmake")
+-	set(BCToolbox_CMAKE_UTILS "${BCToolbox_CMAKE_DIR}/BCToolboxCMakeUtils.cmake")
++	# An imported system target has no SOURCE_DIR. The installed config already
++	# points at BCToolboxCMakeUtils.cmake and includes it.
++	if(NOT BCToolbox_CMAKE_UTILS)
++		include(GNUInstallDirs)
++		set(BCToolbox_CMAKE_DIR "${CMAKE_INSTALL_FULL_DATAROOTDIR}/cmake/BCToolbox")
++		set(BCToolbox_CMAKE_UTILS "${BCToolbox_CMAKE_DIR}/BCToolboxCMakeUtils.cmake")
++		include("${BCToolbox_CMAKE_UTILS}")
++	endif()
+ 	if(TARGET bctoolbox-tester)
+ 		set(BCToolbox_tester_FOUND TRUE)
+ 		set(BCToolbox_tester_TARGET bctoolbox-tester)
+diff -ruN a/cmake/Modules/FindLibLinphone.cmake b/cmake/Modules/FindLibLinphone.cmake
+--- a/cmake/Modules/FindLibLinphone.cmake	2026-04-03 15:20:01.000000000 +0200
++++ b/cmake/Modules/FindLibLinphone.cmake	2026-12-14 20:29:27.126229993 +0100
+@@ -25,9 +25,7 @@
+ #  LibLinphone_PLUGINS_DIR - The directory where to install liblinphone plugins
+ 
+ if(NOT TARGET liblinphone)
+-    set(EXPORT_PATH ${LINPHONE_OUTPUT_DIR})
+-    include(GNUInstallDirs)
+-    include(${EXPORT_PATH}/${CMAKE_INSTALL_DATADIR}/linphone/cmake/linphoneTargets.cmake)
++    find_package(LibLinphone CONFIG REQUIRED)
+ endif()
+ 
+ set(_LibLinphone_REQUIRED_VARS LibLinphone_TARGET LibLinphone_PLUGINS_DIR)
+@@ -35,7 +33,14 @@
+ 
+ if(TARGET liblinphone)
+ 	set(LibLinphone_TARGET liblinphone)
+-	get_target_property(LibLinphone_PLUGINS_DIR ${LibLinphone_TARGET} LIBLINPHONE_PLUGINS_DIR)
++	if(NOT LibLinphone_PLUGINS_DIR)
++		get_target_property(LibLinphone_PLUGINS_DIR ${LibLinphone_TARGET} LIBLINPHONE_PLUGINS_DIR)
++	endif()
++	# The installed shared target does not export LIBLINPHONE_PLUGINS_DIR.
++	if(LibLinphone_PLUGINS_DIR MATCHES "NOTFOUND$")
++		include(GNUInstallDirs)
++		set(LibLinphone_PLUGINS_DIR "${CMAKE_INSTALL_FULL_LIBDIR}/liblinphone/plugins")
++	endif()
+ endif()
+ 
+ include(FindPackageHandleStandardArgs)
+diff -ruN a/cmake/Modules/FindLinphoneCxx.cmake b/cmake/Modules/FindLinphoneCxx.cmake
+--- a/cmake/Modules/FindLinphoneCxx.cmake	2026-04-03 15:20:01.000000000 +0200
++++ b/cmake/Modules/FindLinphoneCxx.cmake	2026-12-14 20:29:27.126320034 +0100
+@@ -24,9 +24,7 @@
+ #  LinphoneCxx_TARGET - The name of the CMake target for the liblinphone library
+ 
+ if(NOT TARGET liblinphone++)
+-    set(EXPORT_PATH ${LINPHONE_OUTPUT_DIR})
+-    include(GNUInstallDirs)
+-    include(${EXPORT_PATH}/${CMAKE_INSTALL_DATADIR}/LinphoneCxx/cmake/LinphoneCxxTargets.cmake)
++    find_package(LinphoneCxx CONFIG REQUIRED)
+ endif()
+ 
+ set(_LinphoneCxx_REQUIRED_VARS LinphoneCxx_TARGET)
+diff -ruN a/cmake/Modules/FindMediastreamer2.cmake b/cmake/Modules/FindMediastreamer2.cmake
+--- a/cmake/Modules/FindMediastreamer2.cmake	2026-04-03 15:20:01.000000000 +0200
++++ b/cmake/Modules/FindMediastreamer2.cmake	2026-12-14 20:29:27.126291024 +0100
+@@ -27,9 +27,7 @@
+ #  Mediastreamer2_PLUGINS_DIR - The directory where to install mediastreamer2 plugins
+ 
+ if(NOT TARGET mediastreamer2)
+-    set(EXPORT_PATH ${LINPHONE_OUTPUT_DIR})
+-    include(GNUInstallDirs)
+-    include(${EXPORT_PATH}/${CMAKE_INSTALL_DATADIR}/Mediastreamer2/cmake/Mediastreamer2Targets.cmake)
++    find_package(Mediastreamer2 CONFIG REQUIRED)
+ endif()
+ 
+ set(_Mediastreamer2_REQUIRED_VARS Mediastreamer2_TARGET Mediastreamer2_PLUGINS_DIR)
+@@ -37,7 +35,14 @@
+ 
+ if(TARGET mediastreamer2)
+ 	set(Mediastreamer2_TARGET mediastreamer2)
+-	get_target_property(Mediastreamer2_PLUGINS_DIR ${Mediastreamer2_TARGET} MS2_PLUGINS_DIR)
++	if(NOT Mediastreamer2_PLUGINS_DIR)
++		get_target_property(Mediastreamer2_PLUGINS_DIR ${Mediastreamer2_TARGET} MS2_PLUGINS_DIR)
++	endif()
++	# The installed shared target does not export MS2_PLUGINS_DIR.
++	if(Mediastreamer2_PLUGINS_DIR MATCHES "NOTFOUND$")
++		include(GNUInstallDirs)
++		set(Mediastreamer2_PLUGINS_DIR "${CMAKE_INSTALL_FULL_LIBDIR}/mediastreamer/plugins")
++	endif()
+ endif()
+ 
+ include(FindPackageHandleStandardArgs)
+diff -ruN a/cmake/install/install.cmake b/cmake/install/install.cmake
+--- a/cmake/install/install.cmake	2026-04-03 15:20:01.000000000 +0200
++++ b/cmake/install/install.cmake	2026-12-14 20:29:27.126441896 +0100
+@@ -306,7 +306,7 @@
+ ##############################################
+ #	LINUX
+ ##############################################
+-		set(DO_APPIMAGE YES)
++		set(DO_APPIMAGE NO)
+ 		set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${PACKAGE_VERSION}")
+ 		set(PACKAGE_EXT "AppImage")
+ 		configure_file("${CMAKE_SOURCE_DIR}/cmake/install/linux/linphone.desktop.cmake" "${CMAKE_BINARY_DIR}/cmake/install/linux/${EXECUTABLE_NAME}.desktop" @ONLY)
