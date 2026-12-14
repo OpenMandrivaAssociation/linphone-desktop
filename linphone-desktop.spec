@@ -54,6 +54,12 @@ This version adds the chat window, presence, and CardDAV contacts.
 %autosetup -p1
 
 %build
+# The font resource is a big rcc object. Pass 2 scans that object for
+# QRC_DATA, which an LTO bitcode file does not contain.
+_nolto=$(echo %{optflags} | sed 's/ -flto\>//g')
+export CFLAGS="$_nolto"
+export CXXFLAGS="$_nolto"
+export LDFLAGS="$(echo %{build_ldflags} | sed 's/ -flto\>//g')"
 %cmake \
 	-DLINPHONE_QT_ONLY:BOOL=ON \
 	-DLINPHONEAPP_VERSION:STRING=%{version} \
