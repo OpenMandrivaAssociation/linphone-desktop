@@ -33,7 +33,6 @@ BuildRequires:	pkgconfig(sqlite3)
 BuildRequires:	pkgconfig(x11)
 
 Requires:	qt6-qtdeclarative
-Requires:	qt6-qtsvg
 
 Provides:	linphone = %{version}-%{release}
 
