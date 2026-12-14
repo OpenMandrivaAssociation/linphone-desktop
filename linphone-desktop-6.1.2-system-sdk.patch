@@ -1,6 +1,6 @@
 diff -ruN a/CMakeLists.txt b/CMakeLists.txt
 --- a/CMakeLists.txt	2026-04-03 15:20:01.000000000 +0200
-+++ b/CMakeLists.txt	2026-12-14 20:29:27.126370355 +0100
++++ b/CMakeLists.txt	2026-12-14 23:23:37.413736528 +0100
 @@ -291,4 +291,6 @@
  # endif()
  
@@ -9,9 +9,60 @@ diff -ruN a/CMakeLists.txt b/CMakeLists.txt
 +if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.git")
 +	file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/cmake/hook/pre-commit" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/.git/hooks/")
 +endif()
+diff -ruN a/Linphone/CMakeLists.txt b/Linphone/CMakeLists.txt
+--- a/Linphone/CMakeLists.txt	2026-04-03 15:20:01.000000000 +0200
++++ b/Linphone/CMakeLists.txt	2026-12-14 23:23:37.430058504 +0100
+@@ -78,6 +78,17 @@
+     OUTPUT_VARIABLE LINPHONESDK_VERSION
+     OUTPUT_STRIP_TRAILING_WHITESPACE
+ )
++# A release tarball has no SDK checkout. Use the installed library version.
++if(NOT LINPHONESDK_VERSION)
++	if(LibLinphone_VERSION)
++		set(LINPHONESDK_VERSION "${LibLinphone_VERSION}")
++	else()
++		set(LINPHONESDK_VERSION "5.4.0")
++	endif()
++endif()
++if(NOT GIT_BRANCH_NAME)
++	set(GIT_BRANCH_NAME "release")
++endif()
+ 
+ include(application_info.cmake)
+ string(TIMESTAMP CURRENT_YEAR "%Y")
+diff -ruN a/Linphone/core/App.cpp b/Linphone/core/App.cpp
+--- a/Linphone/core/App.cpp	2026-04-03 15:20:01.000000000 +0200
++++ b/Linphone/core/App.cpp	2026-12-14 23:23:37.430357018 +0100
+@@ -1747,7 +1747,7 @@
+ #ifdef LINPHONEAPP_SHORT_VERSION
+ 	return QStringLiteral(LINPHONEAPP_SHORT_VERSION);
+ #else
+-	return tr('unknown');
++	return tr("unknown");
+ #endif
+ }
+ 
+@@ -1755,7 +1755,7 @@
+ #ifdef GIT_BRANCH_NAME
+ 	return QStringLiteral(GIT_BRANCH_NAME);
+ #else
+-	return tr('unknown');
++	return tr("unknown");
+ #endif
+ }
+ 
+@@ -1763,7 +1763,7 @@
+ #ifdef LINPHONESDK_VERSION
+ 	return QStringLiteral(LINPHONESDK_VERSION);
+ #else
+-	return tr('unknown');
++	return tr("unknown");
+ #endif
+ }
+ 
 diff -ruN a/cmake/Modules/FindBCToolbox.cmake b/cmake/Modules/FindBCToolbox.cmake
 --- a/cmake/Modules/FindBCToolbox.cmake	2026-04-03 15:20:01.000000000 +0200
-+++ b/cmake/Modules/FindBCToolbox.cmake	2026-12-14 20:29:27.126146842 +0100
++++ b/cmake/Modules/FindBCToolbox.cmake	2026-12-14 23:23:37.413806649 +0100
 @@ -31,10 +31,7 @@
  
  
@@ -44,7 +95,7 @@ diff -ruN a/cmake/Modules/FindBCToolbox.cmake b/cmake/Modules/FindBCToolbox.cmak
  		set(BCToolbox_tester_TARGET bctoolbox-tester)
 diff -ruN a/cmake/Modules/FindLibLinphone.cmake b/cmake/Modules/FindLibLinphone.cmake
 --- a/cmake/Modules/FindLibLinphone.cmake	2026-04-03 15:20:01.000000000 +0200
-+++ b/cmake/Modules/FindLibLinphone.cmake	2026-12-14 20:29:27.126229993 +0100
++++ b/cmake/Modules/FindLibLinphone.cmake	2026-12-14 23:23:37.413840580 +0100
 @@ -25,9 +25,7 @@
  #  LibLinphone_PLUGINS_DIR - The directory where to install liblinphone plugins
  
@@ -74,7 +125,7 @@ diff -ruN a/cmake/Modules/FindLibLinphone.cmake b/cmake/Modules/FindLibLinphone.
  include(FindPackageHandleStandardArgs)
 diff -ruN a/cmake/Modules/FindLinphoneCxx.cmake b/cmake/Modules/FindLinphoneCxx.cmake
 --- a/cmake/Modules/FindLinphoneCxx.cmake	2026-04-03 15:20:01.000000000 +0200
-+++ b/cmake/Modules/FindLinphoneCxx.cmake	2026-12-14 20:29:27.126320034 +0100
++++ b/cmake/Modules/FindLinphoneCxx.cmake	2026-12-14 23:23:37.413867250 +0100
 @@ -24,9 +24,7 @@
  #  LinphoneCxx_TARGET - The name of the CMake target for the liblinphone library
  
@@ -88,7 +139,7 @@ diff -ruN a/cmake/Modules/FindLinphoneCxx.cmake b/cmake/Modules/FindLinphoneCxx.
  set(_LinphoneCxx_REQUIRED_VARS LinphoneCxx_TARGET)
 diff -ruN a/cmake/Modules/FindMediastreamer2.cmake b/cmake/Modules/FindMediastreamer2.cmake
 --- a/cmake/Modules/FindMediastreamer2.cmake	2026-04-03 15:20:01.000000000 +0200
-+++ b/cmake/Modules/FindMediastreamer2.cmake	2026-12-14 20:29:27.126291024 +0100
++++ b/cmake/Modules/FindMediastreamer2.cmake	2026-12-14 23:23:37.413897181 +0100
 @@ -27,9 +27,7 @@
  #  Mediastreamer2_PLUGINS_DIR - The directory where to install mediastreamer2 plugins
  
@@ -118,7 +169,7 @@ diff -ruN a/cmake/Modules/FindMediastreamer2.cmake b/cmake/Modules/FindMediastre
  include(FindPackageHandleStandardArgs)
 diff -ruN a/cmake/install/install.cmake b/cmake/install/install.cmake
 --- a/cmake/install/install.cmake	2026-04-03 15:20:01.000000000 +0200
-+++ b/cmake/install/install.cmake	2026-12-14 20:29:27.126441896 +0100
++++ b/cmake/install/install.cmake	2026-12-14 23:23:37.413942261 +0100
 @@ -306,7 +306,7 @@
  ##############################################
  #	LINUX
